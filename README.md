@@ -1,118 +1,77 @@
-# DiscreteScroll
+# DiscreteScroll (menu bar fork)
 
-<img src="https://github.com/emreyolcu/discrete-scroll/blob/icon/icon.png?raw=true" align="right" width="35%">
+This is a fork of [emreyolcu/discrete-scroll](https://github.com/emreyolcu/discrete-scroll)
+by Emre Yolcu, a small utility that removes macOS scroll-wheel acceleration
+so that each notch of the wheel scrolls a constant number of lines.
 
-[![Downloads](https://img.shields.io/github/downloads/emreyolcu/discrete-scroll/total.svg)](https://github.com/emreyolcu/discrete-scroll/releases)
+See the [original README](https://github.com/emreyolcu/discrete-scroll#readme)
+for how the utility works, its configuration through `defaults`, and troubleshooting.
+The scrolling behaviour itself is unchanged.
 
-This small utility fixes macOS's unnecessary scroll wheel acceleration.
-It runs in the background, allowing you to scroll
-a constant number of lines with each notch of the wheel.
+## What this fork adds
 
-### Supported versions
+<img src="docs/menu.png" alt="DiscreteScroll menu bar menu" width="367">
 
-As of November 2024, this application works on macOS versions 10.9–15.0.
+A menu bar icon (mouse symbol) to control the app without the terminal:
 
-### Installation
+- **Enabled**: turn discrete scrolling on or off without quitting.
+- **Lines per Notch**: choose 1–10 lines per notch. The change applies immediately, with no restart.
+- **Invert Direction**: reverse the scrolling direction.
+- **Accessibility status**: if access is missing, the icon is dimmed and the menu offers
+  **Open Accessibility Settings…**. The app starts working as soon as access is granted.
+- **Launch at Login**: add or remove the login item (macOS 13 and later).
+- **Quit DiscreteScroll**.
 
-You may download the binary [here](https://github.com/emreyolcu/discrete-scroll/releases/download/v1.2.1/DiscreteScroll.zip).
-DiscreteScroll requires access to accessibility features.
-Upon startup, if it does not have access, it will prompt you and wait.
-You do not need to restart the application
-after you grant it access to accessibility features.
+It also:
 
-> [!CAUTION]
-> You should not revoke accessibility access
-> for DiscreteScroll while it is running.
-> Otherwise, your mouse might become unresponsive, requiring a reboot to fix.
+- stops intercepting scroll events as soon as accessibility access is revoked,
+  so the mouse no longer freezes,
+- turns the event hook back on if macOS switches it off after a timeout,
+- adds `build.sh` to build, sign, and install the app.
 
-If you want the application to run automatically when you log in,
-do the following:
+Settings are stored in the same `com.emreyolcu.DiscreteScroll` defaults domain as the original,
+so any existing `lines` value is kept.
 
-1. On macOS 13.0 and later, go to `System Settings > General > Login Items`;
-   otherwise, go to `System Preferences > Users & Groups > Login Items`.
-2. Add `DiscreteScroll` to the list.
+Requires macOS 12.0 or later.
 
-If you want to quit the application, either run `killall DiscreteScroll`
-or do the following:
-
-1. Launch `Activity Monitor`.
-2. Search for `DiscreteScroll` and select it.
-3. Click the stop button in the upper-left corner and choose Quit.
-
-### Configuration
-
-The default behavior is to scroll 3 lines with each notch of the wheel.
-If you want to change this, run the following command,
-replacing `LINES` with the number of lines to scroll with each notch.
-This number may even be negative, which inverts scrolling direction.
+## Building and installing
 
 ```
-defaults write com.emreyolcu.DiscreteScroll lines -int LINES
+./build.sh               # build, sign, install to /Applications and launch
+./build.sh --no-install  # build only, into build/Release
 ```
 
-> [!WARNING]
-> If you set `lines` to some value other than an integer,
-> then the default value of 3 is used as a fallback.
+If a running copy is found (including the original version), it is stopped first.
 
-You should restart the application for the setting to take effect.
+### Signing
 
-### Uninstallation
+macOS ties the accessibility permission to the app's signature.
+If no certificate is found, `build.sh` uses an ad-hoc signature,
+and you may have to grant access again after every rebuild.
+To avoid this, create a free self-signed certificate once:
 
-To uninstall DiscreteScroll, quit the application, move it to trash,
-and remove it from the lists for accessibility access and login items.
-You can remove any stored preferences by running the following:
+1. Open **Keychain Access**, then choose
+   **Keychain Access > Certificate Assistant > Create a Certificate…**
+2. Name it `DiscreteScroll Local`, set Identity Type to **Self Signed Root**
+   and Certificate Type to **Code Signing**, then click **Create**.
 
-```
-defaults delete com.emreyolcu.DiscreteScroll
-```
+`build.sh` finds the certificate and signs the app with it.
+To use a different name, run `SIGN_IDENTITY="Your Name" ./build.sh`.
 
-### Potential problems
+After switching to a new signature, re-grant access once:
+in **System Settings > Privacy & Security > Accessibility**,
+remove DiscreteScroll with **–** and add `/Applications/DiscreteScroll.app` again with **+**.
 
-Recent versions of macOS have made it difficult to run unsigned binaries.
+A self-signed app only runs on your own Mac.
+To distribute it, sign it with an Apple Developer ID and notarize it.
 
-If you experience issues launching the application, try the following:
+## Notes
 
-- Remove the quarantine attribute by running the command
-  `xattr -dr com.apple.quarantine /path/to/DiscreteScroll.app`,
-  where the path points to the application bundle.
-- Disable Gatekeeper by running the command
-  `spctl --add /path/to/DiscreteScroll.app`,
-  where the path points to the application bundle.
+- Each "line" is 8 pixels for apps that scroll by pixels (Chrome, Safari, TextEdit…).
+- Terminals and VS Code scroll a fixed step for each wheel event and ignore the line count,
+  so **Lines per Notch** has no visible effect there.
+  VS Code has its own `*.mouseWheelScrollSensitivity` settings.
 
-If on startup the application asks for accessibility permissions
-even though you have previously granted it access, try the following:
+## License
 
-1. On macOS 13.0 and later, go to `System Settings > Privacy & Security > Accessibility`;
-   otherwise, go to `System Preferences > Security & Privacy > Privacy > Accessibility`.
-2. Remove `DiscreteScroll` from the list and add it again.
-
-### History
-
-#### v1.2.1 (2024-06-05)
-
-- **Fix:** Release event tap and run loop source after adding source.
-
-#### v1.2.0 (2024-06-02)
-
-- Remove accessibility observer once granted access.
-
-#### v1.1.0 (2024-05-31)
-
-- Observe changes in accessibility access continuously.
-
-#### v1.0.1 (2024-05-28)
-
-- **Fix:** Fall back to defaults if user preference is set to incorrect type.
-
-#### v1.0.0 (2024-05-26)
-
-- Handle errors and check for accessibility access.
-- Allow configuring the number of lines scrolled per notch.
-
-#### v0.1.1 (2016-10-29)
-
-- **Fix:** Use point delta instead of line delta.
-
-#### v0.1.0 (2016-10-25)
-
-- Initial release.
+MIT, as in the original project. See [LICENSE](LICENSE).
