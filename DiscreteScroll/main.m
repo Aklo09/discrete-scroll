@@ -257,7 +257,10 @@ static void stopTap(void)
         if (error) {
             NSAlert *alert = [NSAlert alertWithError:error];
             alert.messageText = @"Could not change the login item.";
-            [NSApp activateIgnoringOtherApps:YES];
+            if (@available(macOS 14.0, *))
+                [NSApp activate];
+            else
+                [NSApp activateIgnoringOtherApps:YES];
             [alert runModal];
         }
     }
